@@ -1,0 +1,837 @@
+<title>sat-control Primer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<script>
+window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] }, svg: { fontCache: 'global' } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async></script>
+<style>
+/* Layout: lab-notebook course. Sticky contents rail on the left, one reading column, wide demo panels that read like instrument panels. */
+:root {
+  --bg: #F3F5F4;
+  --surface: #FFFFFF;
+  --fg: #17201C;
+  --muted: #5A6762;
+  --line: #D6DDDA;
+  --accent: #1F5F8B;
+  --s1: #1F5F8B;
+  --s2: #B86A14;
+  --s3: #A63E68;
+  --s4: #2D8354;
+  --tint: #E6EEF4;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1412; --surface: #161D1A; --fg: #E2E8E5; --muted: #93A19B; --line: #29332F;
+    --accent: #7FB3DE; --s1: #7FB3DE; --s2: #E6A257; --s3: #E07FA6; --s4: #6CC795; --tint: #18252E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1412; --surface: #161D1A; --fg: #E2E8E5; --muted: #93A19B; --line: #29332F;
+  --accent: #7FB3DE; --s1: #7FB3DE; --s2: #E6A257; --s3: #E07FA6; --s4: #6CC795; --tint: #18252E;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.6; }
+.page {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 80px;
+  display: grid; grid-template-columns: 1fr; gap: 32px;
+}
+@media (min-width: 980px) { .page { grid-template-columns: 210px minmax(0, 1fr); gap: 48px; } }
+nav.toc { display: none; }
+@media (min-width: 980px) {
+  nav.toc { display: block; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-size: 13.5px; }
+}
+nav.toc .k { font-family: var(--f-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; counter-reset: s; }
+nav.toc a { display: flex; gap: 8px; padding: 5px 8px; border-radius: 6px; color: var(--fg); text-decoration: none; }
+nav.toc a span { font-family: var(--f-mono); color: var(--muted); font-size: 12px; min-width: 1.6em; }
+nav.toc a:hover, nav.toc a.on { background: var(--tint); }
+main { min-width: 0; display: grid; gap: 64px; }
+header.intro { display: grid; gap: 14px; max-width: 760px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(32px, 5vw, 48px); line-height: 1.08; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-family: var(--f-display); font-weight: 600; font-size: clamp(24px, 3.2vw, 30px); line-height: 1.2; margin: 0; text-wrap: balance; }
+h3 { font-family: var(--f-display); font-weight: 600; font-size: 18px; margin: 0; }
+p { margin: 0; }
+.lede { font-size: 18px; color: var(--muted); }
+section { display: grid; gap: 18px; scroll-margin-top: 24px; }
+.prose { display: grid; gap: 14px; max-width: 720px; }
+.prose ul, .prose ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.sec-head { display: grid; gap: 6px; }
+.sec-num { font-family: var(--f-mono); font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+code, .mono { font-family: var(--f-mono); font-size: .9em; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eq { overflow-x: auto; padding: 4px 0; }
+.callout { border-left: 3px solid var(--accent); background: var(--tint); padding: 12px 16px; border-radius: 0 8px 8px 0; max-width: 720px; }
+.callout b { font-family: var(--f-display); }
+
+/* Path map */
+.path { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.path a { display: grid; gap: 4px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--fg); }
+.path a:hover { border-color: var(--accent); }
+.path .n { font-family: var(--f-mono); font-size: 11px; color: var(--accent); }
+.path .t { font-family: var(--f-display); font-weight: 600; }
+.path .d { font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+
+/* Demo panels */
+.demo { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.demo-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.demo-head .tag { font-family: var(--f-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 18px; }
+.ctl { display: grid; gap: 2px; font-size: 13.5px; }
+.ctl-top { display: flex; justify-content: space-between; gap: 8px; }
+.ctl output { font-family: var(--f-mono); font-size: 12.5px; color: var(--accent); font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+canvas { width: 100%; display: block; }
+.c-tall { height: 240px; } .c-mid { height: 200px; } .c-strip { height: 26px; } .c-sq { height: 320px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button.b { font: 500 13.5px var(--f-body); padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+button.b:hover { border-color: var(--accent); }
+button.b[aria-pressed=true] { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.readout { font-family: var(--f-mono); font-size: 13px; color: var(--fg); background: var(--bg); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; font-variant-numeric: tabular-nums; overflow-x: auto; }
+.pill { display: inline-block; font-family: var(--f-mono); font-size: 11.5px; padding: 1px 8px; border-radius: 99px; border: 1px solid currentColor; }
+.ok { color: var(--s4); } .bad { color: var(--s3); }
+.split { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 760px) { .split { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+.lgrid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px 10px; align-items: center; font-size: 13px; }
+.lgrid .h { font-family: var(--f-mono); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.lgrid input { width: 100%; }
+.cgrid { display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); gap: 3px; font-size: 12px; }
+.cgrid div { padding: 8px 4px; text-align: center; border-radius: 4px; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.cgrid .lab { background: none; text-align: right; color: var(--muted); font-family: var(--f-body); }
+.cgrid .top { text-align: center; }
+
+/* Tables */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 560px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--f-mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 500; }
+tr:last-child td { border-bottom: none; }
+tr.you td { background: var(--tint); }
+
+/* Check yourself */
+.quiz { display: grid; gap: 8px; max-width: 720px; }
+.quiz .k { font-family: var(--f-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+details { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+summary { cursor: pointer; padding: 10px 14px; font-weight: 500; }
+details > div { padding: 0 14px 12px; color: var(--muted); }
+
+dl.gloss { display: grid; grid-template-columns: 1fr; gap: 0; margin: 0; max-width: 820px; }
+@media (min-width: 700px) { dl.gloss { grid-template-columns: 220px 1fr; } }
+dl.gloss dt { font-family: var(--f-display); font-weight: 600; padding: 10px 0 0; }
+dl.gloss dd { margin: 0; padding: 2px 0 10px; border-bottom: 1px solid var(--line); color: var(--muted); }
+@media (min-width: 700px) { dl.gloss dt, dl.gloss dd { padding: 10px 0; border-bottom: 1px solid var(--line); } }
+.refs { display: grid; gap: 18px; max-width: 820px; }
+.refs ul { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 14.5px; }
+.start { font-family: var(--f-mono); font-size: 11px; color: var(--s4); margin-left: 6px; }
+footer { color: var(--muted); font-size: 13px; max-width: 720px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="page">
+<nav class="toc" aria-label="Contents">
+  <div class="k">Contents</div>
+  <ol>
+    <li><a href="#map"><span>00</span>The map</a></li>
+    <li><a href="#idiographic"><span>01</span>One person vs. the crowd</a></li>
+    <li><a href="#factors"><span>02</span>Factor analysis</a></li>
+    <li><a href="#dfa"><span>03</span>Dynamic factor analysis</a></li>
+    <li><a href="#inputs"><span>04</span>Adding inputs</a></li>
+    <li><a href="#model"><span>05</span>Your model</a></li>
+    <li><a href="#inverse"><span>06</span>Running it backwards</a></li>
+    <li><a href="#modes"><span>07</span>The internal layer</a></li>
+    <li><a href="#recsys"><span>08</span>Recommender research</a></li>
+    <li><a href="#glossary"><span>09</span>Glossary</a></li>
+    <li><a href="#reading"><span>10</span>Reading list</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="intro">
+  <div class="eyebrow">A course for the sat-control project</div>
+  <h1>Hidden states, one person at a time</h1>
+  <p class="lede">You already know state-space models from control theory. This primer reuses that knowledge to explain dynamic factor analysis, idiographic science, and your own saturation model, and how they lead to a recommender. Every section has a live simulation you can play with.</p>
+</header>
+
+<!-- 00 MAP -->
+<section id="map">
+  <div class="sec-head"><div class="sec-num">00</div><h2>The map</h2></div>
+  <div class="prose">
+    <p>Everything here is one idea seen from different fields: <b>a person has hidden internal states that change over time, and we only see their effects.</b> Psychologists observe ratings, economists observe purchases, recommenders observe plays and skips. Each field built its own tools for the same inverse problem you know as system identification.</p>
+  </div>
+  <div class="path">
+    <a href="#idiographic"><span class="n">01</span><span class="t">Idiographic science</span><span class="d">Why to study one person over time instead of averaging many people.</span></a>
+    <a href="#factors"><span class="n">02</span><span class="t">Factor analysis</span><span class="d">A few hidden factors explain why many traits move together.</span></a>
+    <a href="#dfa"><span class="n">03</span><span class="t">Dynamic factor analysis</span><span class="d">Give the hidden factors dynamics. This is a state-space model.</span></a>
+    <a href="#inputs"><span class="n">04</span><span class="t">Inputs</span><span class="d">Adding \(Bu\), and why psychologists usually leave it out.</span></a>
+    <a href="#model"><span class="n">05</span><span class="t">sat-control</span><span class="d">Your nonlinear plant: desires that fill and wear off.</span></a>
+    <a href="#inverse"><span class="n">06</span><span class="t">The inverse problem</span><span class="d">Recover addictiveness and boringness from choices alone.</span></a>
+    <a href="#modes"><span class="n">07</span><span class="t">The internal layer</span><span class="d">A slower hidden mode that changes the plant itself.</span></a>
+    <a href="#recsys"><span class="n">08</span><span class="t">Recommenders</span><span class="d">Where this sits next to Deezer, Spotify and YouTube work.</span></a>
+  </div>
+</section>
+
+<!-- 01 IDIOGRAPHIC -->
+<section id="idiographic">
+  <div class="sec-head"><div class="sec-num">01</div><h2>One person vs. the crowd</h2></div>
+  <div class="prose">
+    <p>Most psychology is <b>nomothetic</b>. It measures many people once, finds a pattern across them, and assumes the pattern describes each person. <b>Idiographic</b> research measures one person many times and builds a model of that person. Windelband coined the two words in 1894. Peter Molenaar's 2004 "manifesto" argued psychology should return to the idiographic approach.</p>
+    <p>His key argument is about <b>ergodicity</b>. A process is ergodic when the statistics across a population match the statistics of one individual over time. Human behaviour usually is not ergodic, so a pattern found across people can be wrong, or even reversed, inside any one person.</p>
+    <p>A classic illustration uses typing. People who type faster tend to be more practised, so they make fewer errors. Inside any single person, though, typing faster than their usual speed causes more errors. The demo below generates exactly that kind of data.</p>
+  </div>
+  <div class="demo" id="d-ergo">
+    <div class="demo-head"><h3>Typing speed vs. errors, five people</h3><span class="tag">Simulation</span></div>
+    <div class="row" role="group" aria-label="Fit lines">
+      <button class="b" id="ergo-pool" aria-pressed="true">Fit everyone together</button>
+      <button class="b" id="ergo-each" aria-pressed="false">Fit each person separately</button>
+      <button class="b" id="ergo-new">New data</button>
+    </div>
+    <canvas id="ergo-c" class="c-tall" aria-label="Scatter plot of typing speed against errors"></canvas>
+    <div class="readout" id="ergo-r"></div>
+  </div>
+  <div class="callout"><b>Why this matters for you.</b> A recommender trained on the average listener learns the crowd's pattern. Your project bets that each person's own dynamics, like how fast <em>they</em> get bored of a song, are better predictors of what that person does next.</div>
+  <div class="quiz">
+    <div class="k">Check yourself</div>
+    <details><summary>A study finds that across 1,000 people, those who exercise more report less stress. Does that mean exercising more on a given day will lower your stress that day?</summary><div>Not necessarily. That is a between-person (nomothetic) result. The within-person relationship could be weaker, absent, or reversed, for example if you exercise more on high-stress days to cope. Only repeated measurements of you can tell.</div></details>
+    <details><summary>What does "non-ergodic" mean in one sentence?</summary><div>The statistics you get by looking across many people at one moment differ from the statistics you get by following one person over time.</div></details>
+  </div>
+</section>
+
+<!-- 02 FACTORS -->
+<section id="factors">
+  <div class="sec-head"><div class="sec-num">02</div><h2>Factor analysis: why traits move together</h2></div>
+  <div class="prose">
+    <p>Your starting intuition was that traits are bundled: when you are in "thinking mode" you are also more introverted. Factor analysis is the standard tool for that idea. It assumes a few hidden <b>factors</b> \(\eta\) drive many observed measurements \(y\):</p>
+    <div class="eq">$$y = \Lambda\,\eta + \varepsilon$$</div>
+    <ul>
+      <li>\(y\): what you measure, such as ratings of "introverted", "focused", "talkative", "energetic".</li>
+      <li>\(\eta\): the hidden factors, here a <i>Thinking</i> mode and a <i>Social</i> mode.</li>
+      <li>\(\Lambda\): the <b>loading matrix</b>. Entry \(\lambda_{jk}\) says how strongly factor \(k\) shows up in measurement \(j\).</li>
+      <li>\(\varepsilon\): each measurement's own noise, uncorrelated across measurements.</li>
+    </ul>
+    <p>Because two traits share a factor, they become correlated. The model predicts the whole correlation matrix from \(\Lambda\): \(\Sigma = \Lambda\Lambda^\top + \Psi\). Fitting runs the other way. You observe correlations and solve for the \(\Lambda\) that explains them.</p>
+    <p>When you do this on <b>one person measured many times</b> instead of many people measured once, it is called <b>P-technique</b> (Cattell, Cattell &amp; Rhymer, 1947). Same math, idiographic data.</p>
+  </div>
+  <div class="demo">
+    <div class="demo-head"><h3>Change the loadings, watch the correlations</h3><span class="tag">Implied by the model</span></div>
+    <div class="split">
+      <div>
+        <div class="lgrid" id="lam">
+          <span></span><span class="h">Thinking</span><span class="h">Social</span>
+        </div>
+      </div>
+      <div>
+        <div class="cgrid" id="corr"></div>
+        <p style="font-size:13px;color:var(--muted);margin-top:8px">Predicted correlation between each pair of traits. Blue cells move together; rose cells move in opposite directions.</p>
+      </div>
+    </div>
+  </div>
+  <div class="quiz">
+    <div class="k">Check yourself</div>
+    <details><summary>Set "Introverted" to load only on Thinking and "Talkative" to load only on Social. What happens to their correlation, and why?</summary><div>It goes to zero. They share no factor, and the factors are independent in this demo, so nothing links them. Correlation only appears through shared factors.</div></details>
+    <details><summary>In factor analysis, are we mainly trying to estimate \(\eta\) or \(\Lambda\)?</summary><div>\(\Lambda\) and the noise variances, which are the parameters. The factor values themselves are not uniquely determined from the data. They can be estimated afterwards, but the parameters are the main result. You made this point in the earlier conversation.</div></details>
+  </div>
+</section>
+
+<!-- 03 DFA -->
+<section id="dfa">
+  <div class="sec-head"><div class="sec-num">03</div><h2>Dynamic factor analysis is a state-space model</h2></div>
+  <div class="prose">
+    <p>P-technique ignores time order. You could shuffle the days and get the same answer. Molenaar's <b>dynamic factor analysis</b> (1985) gives the hidden factors their own dynamics. The most common version, the <i>process factor model</i>, looks like this:</p>
+    <div class="eq">$$\eta_t = \Phi\,\eta_{t-1} + \zeta_t \qquad y_t = \Lambda\,\eta_t + \varepsilon_t$$</div>
+    <p>That is a discrete-time linear state-space model, written with different letters. Here is the translation:</p>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Psychometrics (DFA)</th><th>Control theory</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>\(\eta_t\) factors</td><td>\(x_k\) state</td><td>Hidden internal condition</td></tr>
+        <tr><td>\(\Phi\) transition matrix</td><td>\(A\) (discrete)</td><td>How the state carries over and drives itself</td></tr>
+        <tr><td>\(\Lambda\) loadings</td><td>\(C\) output matrix</td><td>How the state shows up in measurements</td></tr>
+        <tr><td>\(\zeta_t\), covariance \(Q\)</td><td>Process noise \(w_k\)</td><td>Unmodelled pushes on the state</td></tr>
+        <tr><td>\(\varepsilon_t\), covariance \(\Theta\)</td><td>Measurement noise \(v_k\)</td><td>Rating error</td></tr>
+        <tr><td>Factor scores</td><td>Kalman filter / smoother</td><td>Estimating the state</td></tr>
+        <tr><td>Fitting \(\Lambda,\Phi,Q,\Theta\)</td><td>System identification</td><td>Estimating the plant (the main goal)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>The diagonal of \(\Phi\) is how <b>sticky</b> each mode is. The off-diagonal entries are <b>one mode driving another later</b>, such as time in Social mode leading to more Thinking mode afterwards, like recharging in a restorative niche. If \(\Phi\) has complex eigenvalues, the modes cycle.</p>
+    <p>Fitting is done with the Kalman filter plus maximum likelihood or EM, with Bayesian MCMC, or by matching lagged covariances \(\Gamma(k) = \Lambda \Phi^k \Psi \Lambda^\top\). Some constraints, like fixing one loading per factor, are needed so the answer is unique.</p>
+  </div>
+  <div class="demo">
+    <div class="demo-head"><h3>Two modes over 240 days</h3><span class="tag">Simulation</span></div>
+    <div class="ctls" id="dfa-ctl"></div>
+    <canvas id="dfa-c" class="c-tall" aria-label="Time series of two hidden modes"></canvas>
+    <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Thinking mode \(\eta_1\)</span><span><i class="sw" style="background:var(--s3)"></i>Social mode \(\eta_2\)</span></div>
+    <div class="readout" id="dfa-r"></div>
+    <div class="row"><button class="b" id="dfa-new">New noise</button></div>
+  </div>
+  <div class="quiz">
+    <div class="k">Check yourself</div>
+    <details><summary>Push both stickiness sliders to 0.95. What changes in the plot, and what would that mean about a person?</summary><div>The modes drift slowly and stay high or low for long stretches. That person has long-lasting moods or phases: once in Thinking mode, they stay there for days.</div></details>
+    <details><summary>When does the readout say "unstable", and what does that mean for a person?</summary><div>When an eigenvalue of \(\Phi\) has magnitude 1 or more. The modes would grow without bound, which real people do not do. A fitted person model should always be stable.</div></details>
+  </div>
+</section>
+
+<!-- 04 INPUTS -->
+<section id="inputs">
+  <div class="sec-head"><div class="sec-num">04</div><h2>Adding inputs: the missing \(Bu\)</h2></div>
+  <div class="prose">
+    <p>You noticed that textbook DFA has no control input. It can be added, and then it is a VARX or state-space model with exogenous inputs:</p>
+    <div class="eq">$$\eta_t = \Phi\,\eta_{t-1} + B\,u_t + \zeta_t \qquad y_t = \Lambda\,\eta_t + D\,u_t + \varepsilon_t$$</div>
+    <p>Psychologists usually leave it out for three reasons:</p>
+    <ol>
+      <li><b>The goal was description.</b> The original question was "what is this person's structure?", not "what happens if we push?"</li>
+      <li><b>Endogeneity.</b> In people, "inputs" are often outputs of the state. You go to a party <i>because</i> you are in Social mode. Treating the party as an outside input would make you overestimate its effect, the same way closing a feedback loop around an unmodelled controller confuses system identification.</li>
+      <li><b>Actions belong inside the system.</b> Choices are usually modelled as another output of the state.</li>
+    </ol>
+    <p>Truly outside inputs are fine: weather, day of week, or randomized phone prompts in <b>micro-randomized trials</b>. Randomization is the psychological version of injecting a known excitation signal.</p>
+  </div>
+  <div class="callout"><b>Your model takes the third route.</b> In sat-control, the decision \(d\) is not an outside input. The person's own controller picks it from the current state. That closed loop is why your model needs an inverse-control approach, covered in section 06.</div>
+</section>
+
+<!-- 05 MODEL -->
+<section id="model">
+  <div class="sec-head"><div class="sec-num">05</div><h2>Your model: desires that fill and wear off</h2></div>
+  <div class="prose">
+    <p><code>MATLAB/sat_control_system.m</code> is a nonlinear plant with a controller in the loop:</p>
+    <div class="eq">$$\dot y_i = \frac{u_i - y_i^{A_i}}{(y_i + 1)^{B_i}}, \qquad u = R\,(S\,d \odot r)$$</div>
+    <ul>
+      <li>\(y_i\): the level of desire state \(i\), how satisfied that need currently is.</li>
+      <li>\(d\): the current decision (one activity at a time). \(S\) maps decisions to choices, \(r\) says which are available, and \(R\) says how much each choice feeds each desire.</li>
+      <li>\(u_i - y_i^{A_i}\): feeding minus wearing off. With no feeding, \(y_i\) decays. With constant feeding \(u_i\), it settles at \(y_i^* = u_i^{1/A_i}\). You call \(A\) <b>addictiveness</b>.</li>
+      <li>\((y_i+1)^{B_i}\): divides the whole rate. A larger \(B_i\) makes a well-fed desire change slowly in both directions. You call \(B\) <b>boringness</b>.</li>
+      <li><b>Controller:</b> every \(T\), the person picks the decision with the largest total \(\sum_i \dot y_i\). The desire that gives the most immediate gain wins.</li>
+    </ul>
+    <p>The behaviour you get is <b>variety-seeking</b>. Doing one thing fills its desire, so the gain from repeating it shrinks and something else wins. This is the same mechanism as McAlister's 1982 dynamic attribute satiation model, now written as a continuous-time plant.</p>
+    <p>The upgrade proposed for fitting is a <b>softmax choice rule</b>: \(P(d = k) \propto \exp(\beta V_k)\), where \(V_k\) is the gain from option \(k\). With \(\beta\) large it acts like your current argmax. With \(\beta\) small, choices are noisier. The softmax is what turns your simulator into something with a likelihood you can fit.</p>
+  </div>
+  <div class="demo">
+    <div class="demo-head"><h3>One person, 60 decisions</h3><span class="tag">Simulation of your model</span></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--s1)"></i>Curiosity (fed by Deep work)</span>
+      <span><i class="sw" style="background:var(--s3)"></i>Connection (fed by Friends)</span>
+      <span><i class="sw" style="background:var(--s2)"></i>Calm (fed by Music)</span>
+    </div>
+    <div class="ctls" id="sat-ctl"></div>
+    <div class="row"><label class="row" style="gap:6px;font-size:13.5px"><input type="checkbox" id="sat-greedy"> Always take the best option (your current code)</label><button class="b" id="sat-new">New randomness</button></div>
+    <canvas id="sat-c" class="c-tall" aria-label="Desire levels over time"></canvas>
+    <canvas id="sat-strip" class="c-strip" aria-label="Sequence of chosen activities"></canvas>
+    <div class="readout" id="sat-r"></div>
+  </div>
+  <div class="quiz">
+    <div class="k">Check yourself</div>
+    <details><summary>Turn on "Always take the best option". Why does the choice strip become a regular pattern?</summary><div>With no noise in the choice and no noise in the plant, the system is fully deterministic. It settles into a fixed cycle, a limit cycle in control language. Real people are not that regular, which is one reason to add softmax noise.</div></details>
+    <details><summary>Raise Calm's \(A\) and watch the Music share. What happens, and why?</summary><div>The Calm level grows larger when Music is played (its settling point \(u^{1/A}\) rises toward 1 from below when \(u&lt;1\)), and its decay term \(y^A\) is smaller for \(y&lt;1\), so Calm lasts longer between sessions. The person needs Music less often. Trying this kind of experiment is a good way to check whether "addictiveness" is the right name for \(A\).</div></details>
+  </div>
+</section>
+
+<!-- 06 INVERSE -->
+<section id="inverse">
+  <div class="sec-head"><div class="sec-num">06</div><h2>Running it backwards</h2></div>
+  <div class="prose">
+    <p>Your real goal is the inverse problem: given only the sequence of choices, find \(A\), \(B\) and \(R\) for that person. In control terms it is <b>inverse optimal control</b>, and in machine learning it is <b>inverse reinforcement learning</b>. Economists call choices used as evidence of preference <b>revealed preference</b> (Samuelson, 1938).</p>
+    <p>The softmax makes this possible. Because the model is deterministic between decisions, you can replay the desire levels \(y\) from the observed choices for any guess of the parameters. Then score that guess with the log-likelihood:</p>
+    <div class="eq">$$\log L(A, B, \beta) = \sum_t \Big[\beta\,V_{d_t}(y_t) - \log \sum_k e^{\beta V_k(y_t)}\Big]$$</div>
+    <p>The best guess maximizes it. The test you should run before touching real data is <b>parameter recovery</b>: simulate a person with known values, fit, and check you get them back. The demo does that for Curiosity's \(A\) and \(B\), holding everything else fixed.</p>
+  </div>
+  <div class="demo">
+    <div class="demo-head"><h3>Parameter recovery for Curiosity's \(A\) and \(B\)</h3><span class="tag">Simulate, then fit</span></div>
+    <div class="ctls" id="inv-ctl"></div>
+    <div class="row"><button class="b" id="inv-run">Simulate a new person and fit</button></div>
+    <div class="split">
+      <canvas id="inv-c" class="c-sq" aria-label="Log-likelihood surface over A and B"></canvas>
+      <div class="prose" style="align-content:start;gap:10px">
+        <div class="readout" id="inv-r"></div>
+        <p style="font-size:14px;color:var(--muted)">Stronger color means a better fit. The ring marks the true values and the cross marks the best fit. A long bright ridge means many combinations of \(A\) and \(B\) explain the choices equally well. Then the data cannot tell them apart, which is called poor <b>identifiability</b>.</p>
+      </div>
+    </div>
+  </div>
+  <div class="quiz">
+    <div class="k">Check yourself</div>
+    <details><summary>Lower the number of decisions to 40. What happens to the bright region, and what does it tell you about real data?</summary><div>It spreads out, so the estimate is uncertain. With a real person you need enough observed choices before the parameters mean anything. Music listening is attractive because it produces thousands of choices.</div></details>
+    <details><summary>Why can't you fit the current argmax version this way?</summary><div>Under argmax, any choice that is not the single best option has probability zero. One surprising choice makes the likelihood zero for every parameter guess. The softmax gives every choice some probability, so the likelihood is smooth.</div></details>
+  </div>
+</section>
+
+<!-- 07 MODES -->
+<section id="modes">
+  <div class="sec-head"><div class="sec-num">07</div><h2>The internal layer: modes that change the plant</h2></div>
+  <div class="prose">
+    <p>Your latest idea is a slower hidden layer that shifts the person's internal matrix. That brings back your original "portfolio of personalities" idea in a precise form. A hidden mode \(z_t\) switches slowly, and each mode has its own plant:</p>
+    <div class="eq">$$P(z_{t+1} = j \mid z_t = i) = \Pi_{ij} \qquad \dot y = \frac{R_{z}\,x - y^{A_{z}}}{(y+1)^{B_{z}}}$$</div>
+    <p>This is a <b>switching state-space model</b>. Your "30 shares ENFP, 20 shares INTJ" becomes the fraction of time spent in each mode. In control terms, \(z\) is a scheduling variable, so this is a <b>linear parameter-varying</b> (LPV) or hybrid system. Stacking \([y; z]\) into one larger state works, but the products of \(z\) and the input make it bilinear, not one bigger linear matrix.</p>
+    <p>For a recommender, the payoff is <b>inferring the current mode from the last few choices</b> and recommending for that mode instead of the person's average.</p>
+  </div>
+  <div class="demo">
+    <div class="demo-head"><h3>Work mode and Social mode</h3><span class="tag">Simulation</span></div>
+    <div class="ctls" id="mode-ctl"></div>
+    <div class="row"><label class="row" style="gap:6px;font-size:13.5px"><input type="checkbox" id="mode-endo"> Low Connection pushes the person into Social mode</label><button class="b" id="mode-new">New randomness</button></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--muted)"></i>Work mode</span>
+      <span><i class="sw" style="background:var(--s4)"></i>Social mode</span>
+      <span style="margin-left:8px">Choices:</span>
+      <span><i class="sw" style="background:var(--s1)"></i>Deep work</span>
+      <span><i class="sw" style="background:var(--s3)"></i>Friends</span>
+      <span><i class="sw" style="background:var(--s2)"></i>Music</span>
+    </div>
+    <div><div style="font-size:12px;color:var(--muted);font-family:var(--f-mono)">HIDDEN MODE</div><canvas id="mode-z" class="c-strip" aria-label="Hidden mode over time"></canvas></div>
+    <div><div style="font-size:12px;color:var(--muted);font-family:var(--f-mono)">OBSERVED CHOICES</div><canvas id="mode-d" class="c-strip" aria-label="Choices over time"></canvas></div>
+    <div class="readout" id="mode-r"></div>
+  </div>
+  <div class="quiz">
+    <div class="k">Check yourself</div>
+    <details><summary>Compare the "overall" choice shares with the per-mode shares. Why would a recommender built on the overall shares do poorly?</summary><div>The overall shares are a blend of two very different behaviours. In Work mode it would recommend Friends too often, and in Social mode it would recommend Deep work too often. It is right on average and wrong at almost every moment.</div></details>
+    <details><summary>What does the "Low Connection" checkbox represent?</summary><div>An endogenous switch: the fast layer (desire levels) drives the slow layer (mode). Without it, modes change by chance or outside context only. Which of these is true for real listeners is an open research question your model could test.</div></details>
+  </div>
+</section>
+
+<!-- 08 RECSYS -->
+<section id="recsys">
+  <div class="sec-head"><div class="sec-num">08</div><h2>Where this sits in recommender research</h2></div>
+  <div class="prose">
+    <p>Satiation, repetition and variety are active research topics in music recommendation. The difference between approaches is mostly about <b>what is hidden</b> and <b>whether a person can read the parameters</b>.</p>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Approach</th><th>What is hidden</th><th>Satiation</th><th>Readable per-person parameters</th></tr></thead>
+      <tbody>
+        <tr><td>McAlister (1982), Lattin &amp; McAlister (1985)</td><td>Attribute inventory</td><td>Explicit, product attributes</td><td>Yes, few products</td></tr>
+        <tr><td>Deezer Ex2Vec (RecSys 2023)</td><td>User and item embeddings</td><td>Explicit: interest rises then falls with exposure</td><td>Partly, per user-item pair</td></tr>
+        <tr><td>Deezer PISA (RecSys 2024)</td><td>Session embeddings, ACT-R memory</td><td>Repeat-aware attention</td><td>Mostly no</td></tr>
+        <tr><td>Spotify RL playlists (KDD 2023), YouTube REINFORCE (WSDM 2019), SlateQ</td><td>Neural user state</td><td>Implicit, learned</td><td>No</td></tr>
+        <tr class="you"><td><b>sat-control with modes</b></td><td>Desire levels \(y\) and mode \(z\)</td><td>Explicit dynamics</td><td>Yes: \(A\), \(B\), \(R\) per mode</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>The gap your project aims at is a model with <b>a few readable parameters per person</b> that still predicts the next choice well. A realistic test plan:</p>
+    <ol>
+      <li>Parameter recovery on simulated data, as in section 06.</li>
+      <li>Add \(K\) modes and check the modes are also recoverable.</li>
+      <li>Fit to real sessions, such as the Deezer dataset released with PISA.</li>
+      <li>Compare against simple baselines like "most recently played" and a plain variety-seeking model, then against Ex2Vec or PISA.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- 09 GLOSSARY -->
+<section id="glossary">
+  <div class="sec-head"><div class="sec-num">09</div><h2>Glossary</h2></div>
+  <dl class="gloss">
+    <dt>Idiographic</dt><dd>Studying one individual in depth, usually with many repeated measurements.</dd>
+    <dt>Nomothetic</dt><dd>Studying general laws across many people, usually by comparing averages.</dd>
+    <dt>Ergodic</dt><dd>When population statistics equal one person's statistics over time. Human behaviour rarely is.</dd>
+    <dt>Factor / latent variable</dt><dd>A hidden quantity inferred from its effects on measured variables.</dd>
+    <dt>Loading matrix \(\Lambda\)</dt><dd>How strongly each factor shows up in each measurement. The \(C\) matrix of a state-space model.</dd>
+    <dt>P-technique</dt><dd>Factor analysis on one person measured on many occasions (Cattell, 1947).</dd>
+    <dt>Dynamic factor analysis</dt><dd>Factor analysis where the factors have time dynamics (Molenaar, 1985).</dd>
+    <dt>Process factor model</dt><dd>The DFA version with \(\eta_t = \Phi\eta_{t-1} + \zeta_t\). A linear state-space model.</dd>
+    <dt>VAR / VARX</dt><dd>Vector autoregression: each variable is predicted from past values of all variables. The X adds outside inputs.</dd>
+    <dt>Personality network</dt><dd>Treats traits as directly influencing each other, rather than sharing hidden causes (Cramer et al., 2012; Beck &amp; Jackson, 2020).</dd>
+    <dt>Whole trait theory</dt><dd>A trait is a distribution of momentary states, not a fixed level (Fleeson &amp; Jayawickreme, 2015).</dd>
+    <dt>Endogeneity</dt><dd>When something treated as an input is actually caused by the state. It biases estimates.</dd>
+    <dt>Micro-randomized trial</dt><dd>Randomly sending prompts or nudges many times per person, so their effects can be estimated like a known input.</dd>
+    <dt>Satiation / hedonic decline</dt><dd>Enjoyment dropping with repeated exposure (Galak &amp; Redden, 2018).</dd>
+    <dt>Variety-seeking</dt><dd>Switching options because of satiation, not because preferences changed.</dd>
+    <dt>Revealed preference</dt><dd>Inferring preferences from choices rather than from what people say (Samuelson, 1938).</dd>
+    <dt>Wanting vs. liking</dt><dd>Wanting drives choice and liking is the enjoyment itself. They can come apart (Berridge &amp; Robinson, 1998).</dd>
+    <dt>Softmax choice</dt><dd>Choosing options with probability proportional to \(e^{\beta V}\). \(\beta\) sets how deterministic choices are.</dd>
+    <dt>Inverse RL / inverse optimal control</dt><dd>Inferring what an agent is optimizing from its observed behaviour.</dd>
+    <dt>Identifiability</dt><dd>Whether the data can pin down a parameter uniquely.</dd>
+    <dt>Parameter recovery</dt><dd>Simulate with known parameters, fit, and check the fit returns them.</dd>
+    <dt>Switching state-space model</dt><dd>A state-space model whose matrices depend on a hidden discrete mode that switches over time.</dd>
+  </dl>
+</section>
+
+<!-- 10 READING -->
+<section id="reading">
+  <div class="sec-head"><div class="sec-num">10</div><h2>Reading list</h2></div>
+  <div class="prose"><p>Read the ones marked "start here" first. Full entries are in <code>LaTex/references.bib</code>.</p></div>
+  <div class="refs">
+    <div><h3>Idiographic methods</h3><ul>
+      <li>Molenaar (2004). A manifesto on psychology as idiographic science. <i>Measurement</i> 2(4). <span class="start">START HERE</span></li>
+      <li>Molenaar (1985). A dynamic factor model for the analysis of multivariate time series. <i>Psychometrika</i> 50(2).</li>
+      <li>Beck &amp; Jackson (2020). Consistency and change in idiographic personality. <i>JPSP</i> 118(5). <span class="start">START HERE</span></li>
+      <li>Cattell, Cattell &amp; Rhymer (1947). P-technique demonstrated… <i>Psychometrika</i> 12(4).</li>
+    </ul></div>
+    <div><h3>Personality theory</h3><ul>
+      <li>Fleeson &amp; Jayawickreme (2015). Whole trait theory. <i>J. Research in Personality</i> 56.</li>
+      <li>Mischel &amp; Shoda (1995). A cognitive-affective system theory of personality. <i>Psychological Review</i> 102(2).</li>
+      <li>Cramer et al. (2012). Dimensions of normal personality as networks… <i>European J. Personality</i> 26(4).</li>
+    </ul></div>
+    <div><h3>Satiation and variety-seeking</h3><ul>
+      <li>McAlister (1982). A dynamic attribute satiation model of variety-seeking behavior. <i>J. Consumer Research</i> 9. <span class="start">START HERE</span></li>
+      <li>Galak &amp; Redden (2018). The properties and antecedents of hedonic decline. <i>Annual Review of Psychology</i> 69.</li>
+      <li>Sevilla &amp; Redden (2014). Limited availability reduces the rate of satiation. <i>JMR</i> 51(2).</li>
+      <li>Keramati &amp; Gutkin (2014). Homeostatic reinforcement learning. <i>eLife</i> 3.</li>
+    </ul></div>
+    <div><h3>Recommenders</h3><ul>
+      <li>Sguerra, Tran &amp; Hennequin (2023). Ex2Vec. RecSys. arXiv 2311.10635. <span class="start">START HERE</span></li>
+      <li>Tran et al. (2024). Transformers meet ACT-R (PISA). RecSys. arXiv 2408.16578.</li>
+      <li>Automatic music playlist generation via simulation-based RL (Spotify). KDD 2023. arXiv 2310.09123.</li>
+      <li>Chen et al. (2019). Top-K off-policy correction for a REINFORCE recommender system. WSDM.</li>
+    </ul></div>
+  </div>
+</section>
+
+<footer>The demos use the equations from <code>sat_control_system.m</code> with a softmax added, and made-up example parameters. They illustrate the ideas; they are not fitted to any real person.</footer>
+</main>
+</div>
+
+<script>
+(function () {
+  // ---------- helpers ----------
+  const $ = (s) => document.querySelector(s);
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function gauss(r) { let u = 0; while (u === 0) u = r(); const v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const MONO = '11px "JetBrains Mono", ui-monospace, monospace';
+  function prep(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr));
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+  function hexToRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function mix(a, b, t) { const A = hexToRgb(a), B = hexToRgb(b); return `rgb(${A.map((x, i) => Math.round(x + (B[i] - x) * t)).join(',')})`; }
+  function sliders(host, defs, cb, evt) {
+    const out = {};
+    defs.forEach(d => {
+      const w = document.createElement('label'); w.className = 'ctl';
+      w.innerHTML = `<span class="ctl-top"><span>${d.label}</span><output></output></span><input type="range" id="${d.id}" min="${d.min}" max="${d.max}" step="${d.step}" value="${d.value}">`;
+      host.appendChild(w);
+      const inp = w.querySelector('input'), o = w.querySelector('output');
+      const f = d.fmt || (v => (+v).toFixed(2));
+      const upd = () => { o.textContent = f(inp.value); out[d.key] = +inp.value; };
+      upd();
+      inp.addEventListener('input', () => { upd(); if (evt !== 'change') cb(); });
+      if (evt === 'change') inp.addEventListener('change', cb);
+    });
+    return out;
+  }
+  function axes(ctx, w, h, pad, xr, yr, yticks, xticks, xl, yl) {
+    const grid = css('--line'), muted = css('--muted');
+    ctx.font = MONO; ctx.fillStyle = muted; ctx.strokeStyle = grid; ctx.lineWidth = 1;
+    const X = x => pad.l + (x - xr[0]) / (xr[1] - xr[0]) * (w - pad.l - pad.r);
+    const Y = y => h - pad.b - (y - yr[0]) / (yr[1] - yr[0]) * (h - pad.t - pad.b);
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    yticks.forEach(t => { ctx.beginPath(); ctx.moveTo(pad.l, Y(t)); ctx.lineTo(w - pad.r, Y(t)); ctx.stroke(); ctx.fillText(String(t), pad.l - 6, Y(t)); });
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    xticks.forEach(t => ctx.fillText(String(t), X(t), h - pad.b + 5));
+    if (xl) { ctx.textAlign = 'right'; ctx.fillText(xl, w - pad.r, h - pad.b + 5 + 13); }
+    if (yl) { ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(yl, pad.l + 4, pad.t); ctx.restore(); }
+    return { X, Y };
+  }
+  function polyline(ctx, xs, ys, X, Y, color, lw) {
+    ctx.strokeStyle = color; ctx.lineWidth = lw || 1.75; ctx.lineJoin = 'round'; ctx.beginPath();
+    for (let i = 0; i < xs.length; i++) { const px = X(xs[i]), py = Y(ys[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.stroke();
+  }
+  const redrawers = [];
+  const onRedraw = f => { redrawers.push(f); f(); };
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => redrawers.forEach(f => f()), 120); });
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  (mq.addEventListener ? mq.addEventListener('change', () => redrawers.forEach(f => f())) : mq.addListener(() => redrawers.forEach(f => f())));
+  new MutationObserver(() => redrawers.forEach(f => f())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  // ---------- 01 ergodicity ----------
+  (function () {
+    let seed = 7, mode = 'pool', data;
+    function gen() {
+      const r = rng(seed); data = [];
+      for (let p = 0; p < 5; p++) {
+        const ms = 45 + 12 * p, me = 14 - 2.2 * p;
+        for (let k = 0; k < 30; k++) { const s = ms + 7 * gauss(r); data.push({ p, s, e: Math.max(0, me + 0.18 * (s - ms) + 0.7 * gauss(r)) }); }
+      }
+    }
+    function ols(pts) { const n = pts.length; const mx = pts.reduce((a, q) => a + q.s, 0) / n, my = pts.reduce((a, q) => a + q.e, 0) / n; let sxy = 0, sxx = 0; pts.forEach(q => { sxy += (q.s - mx) * (q.e - my); sxx += (q.s - mx) ** 2; }); const b = sxy / sxx; return { b, a: my - b * mx, mx }; }
+    const cols = ['--s1', '--s3', '--s2', '--s4', '--muted'];
+    function draw() {
+      const cv = $('#ergo-c'); const { ctx, w, h } = prep(cv);
+      const pad = { l: 36, r: 10, t: 12, b: 34 };
+      const { X, Y } = axes(ctx, w, h, pad, [20, 120], [0, 20], [0, 5, 10, 15, 20], [20, 40, 60, 80, 100, 120], 'typing speed (wpm)', 'errors per page');
+      data.forEach(q => { ctx.fillStyle = css(cols[q.p]); ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.arc(X(q.s), Y(q.e), 3, 0, 7); ctx.fill(); });
+      ctx.globalAlpha = 1;
+      let txt;
+      const all = ols(data);
+      const within = [0, 1, 2, 3, 4].map(p => ols(data.filter(q => q.p === p)));
+      const avgW = within.reduce((a, f) => a + f.b, 0) / 5;
+      if (mode === 'pool') {
+        polyline(ctx, [25, 115], [all.a + all.b * 25, all.a + all.b * 115], X, Y, css('--fg'), 2.5);
+      } else {
+        within.forEach((f, p) => { const x0 = f.mx - 14, x1 = f.mx + 14; polyline(ctx, [x0, x1], [f.a + f.b * x0, f.a + f.b * x1], X, Y, css(cols[p]), 2.5); });
+      }
+      txt = `<div>Everyone together: slope ${all.b.toFixed(3)} errors per wpm  <span class="pill ${all.b < 0 ? 'ok' : 'bad'}">${all.b < 0 ? 'faster → fewer errors' : 'faster → more errors'}</span></div>` +
+            `<div>Each person, average: slope ${avgW.toFixed(3)} errors per wpm  <span class="pill ${avgW < 0 ? 'ok' : 'bad'}">${avgW < 0 ? 'faster → fewer errors' : 'faster → more errors'}</span></div>`;
+      $('#ergo-r').innerHTML = txt;
+    }
+    gen();
+    const setMode = m => { mode = m; $('#ergo-pool').setAttribute('aria-pressed', m === 'pool'); $('#ergo-each').setAttribute('aria-pressed', m === 'each'); draw(); };
+    $('#ergo-pool').onclick = () => setMode('pool');
+    $('#ergo-each').onclick = () => setMode('each');
+    $('#ergo-new').onclick = () => { seed++; gen(); draw(); };
+    onRedraw(draw);
+  })();
+
+  // ---------- 02 factor loadings ----------
+  (function () {
+    const traits = ['Introverted', 'Focused', 'Talkative', 'Energetic'];
+    const L = [[0.7, -0.6], [0.8, -0.1], [-0.5, 0.8], [-0.1, 0.6]];
+    const host = $('#lam');
+    traits.forEach((t, j) => {
+      const lab = document.createElement('span'); lab.textContent = t; host.appendChild(lab);
+      [0, 1].forEach(k => {
+        const c = document.createElement('label'); c.className = 'ctl';
+        c.innerHTML = `<span class="ctl-top"><span class="mono" style="font-size:11px;color:var(--muted)">λ${j + 1}${k + 1}</span><output></output></span><input type="range" id="lam-${j}-${k}" min="-0.9" max="0.9" step="0.05" value="${L[j][k]}" aria-label="${t} loading on ${k ? 'Social' : 'Thinking'}">`;
+        host.appendChild(c);
+        const inp = c.querySelector('input'), o = c.querySelector('output');
+        const upd = () => { L[j][k] = +inp.value; o.textContent = (+inp.value).toFixed(2); };
+        upd(); inp.addEventListener('input', () => { upd(); draw(); });
+      });
+    });
+    function draw() {
+      const S = [];
+      for (let a = 0; a < 4; a++) { S.push([]); for (let b = 0; b < 4; b++) S[a].push(L[a][0] * L[b][0] + L[a][1] * L[b][1]); }
+      const diag = S.map((r, a) => r[a] + Math.max(0.1, 1 - r[a]));
+      const g = $('#corr'); g.innerHTML = '<div class="lab"></div>' + traits.map(t => `<div class="lab top">${t.slice(0, 5)}.</div>`).join('');
+      const surf = css('--surface'), pos = css('--s1'), neg = css('--s3'), fg = css('--fg');
+      for (let a = 0; a < 4; a++) {
+        g.innerHTML += `<div class="lab">${traits[a]}</div>`;
+        for (let b = 0; b < 4; b++) {
+          const r = a === b ? 1 : S[a][b] / Math.sqrt(diag[a] * diag[b]);
+          const bg = mix(surf, r >= 0 ? pos : neg, Math.min(1, Math.abs(r)) * 0.85);
+          const col = Math.abs(r) > 0.5 ? surf : fg;
+          g.innerHTML += `<div style="background:${bg};color:${col}">${r.toFixed(2)}</div>`;
+        }
+      }
+    }
+    onRedraw(draw);
+  })();
+
+  // ---------- 03 DFA ----------
+  (function () {
+    let seed = 11;
+    const P = sliders($('#dfa-ctl'), [
+      { key: 'p11', id: 'dfa-p11', label: 'Thinking stickiness φ₁₁', min: -0.5, max: 1.05, step: 0.01, value: 0.7 },
+      { key: 'p22', id: 'dfa-p22', label: 'Social stickiness φ₂₂', min: -0.5, max: 1.05, step: 0.01, value: 0.6 },
+      { key: 'p12', id: 'dfa-p12', label: 'Social → later Thinking φ₁₂', min: -0.8, max: 0.8, step: 0.01, value: 0.3 },
+      { key: 'p21', id: 'dfa-p21', label: 'Thinking → later Social φ₂₁', min: -0.8, max: 0.8, step: 0.01, value: -0.2 },
+      { key: 'q', id: 'dfa-q', label: 'Process noise (sd of ζ)', min: 0.05, max: 1, step: 0.01, value: 0.5 },
+    ], draw);
+    function draw() {
+      const r = rng(seed), n = 240; const e1 = [0], e2 = [0];
+      for (let t = 1; t < n; t++) {
+        const a = e1[t - 1], b = e2[t - 1];
+        e1.push(P.p11 * a + P.p12 * b + P.q * gauss(r));
+        e2.push(P.p21 * a + P.p22 * b + P.q * gauss(r));
+      }
+      const tr = P.p11 + P.p22, det = P.p11 * P.p22 - P.p12 * P.p21, disc = tr * tr / 4 - det;
+      let rho, eig;
+      if (disc >= 0) { const l1 = tr / 2 + Math.sqrt(disc), l2 = tr / 2 - Math.sqrt(disc); rho = Math.max(Math.abs(l1), Math.abs(l2)); eig = `${l1.toFixed(2)}, ${l2.toFixed(2)} (real: modes decay without cycling)`; }
+      else { rho = Math.sqrt(det); const im = Math.sqrt(-disc); eig = `${(tr / 2).toFixed(2)} ± ${im.toFixed(2)}i (complex: modes cycle)`; }
+      const lag = (x, y) => { const xs = x.slice(0, -1), ys = y.slice(1); const m = a => a.reduce((s, v) => s + v, 0) / a.length; const mx = m(xs), my = m(ys); let c = 0, vx = 0, vy = 0; for (let i = 0; i < xs.length; i++) { c += (xs[i] - mx) * (ys[i] - my); vx += (xs[i] - mx) ** 2; vy += (ys[i] - my) ** 2; } return c / Math.sqrt(vx * vy); };
+      const stable = rho < 1;
+      const cv = $('#dfa-c'); const { ctx, w, h } = prep(cv);
+      const lim = 4; const clip = v => Math.max(-lim, Math.min(lim, v));
+      const pad = { l: 30, r: 8, t: 10, b: 24 };
+      const { X, Y } = axes(ctx, w, h, pad, [0, n - 1], [-lim, lim], [-4, -2, 0, 2, 4], [0, 60, 120, 180, 239]);
+      const xs = e1.map((_, i) => i);
+      polyline(ctx, xs, e1.map(clip), X, Y, css('--s1'), 1.6);
+      polyline(ctx, xs, e2.map(clip), X, Y, css('--s3'), 1.6);
+      $('#dfa-r').innerHTML =
+        `<div>Eigenvalues of Φ: ${eig}</div>` +
+        `<div>Largest magnitude: ${rho.toFixed(3)} <span class="pill ${stable ? 'ok' : 'bad'}">${stable ? 'stable' : 'unstable: plot is clipped'}</span></div>` +
+        (stable ? `<div>Correlation of Social yesterday with Thinking today: ${lag(e2, e1).toFixed(2)}</div>` : '');
+    }
+    $('#dfa-new').onclick = () => { seed++; draw(); };
+    onRedraw(draw);
+  })();
+
+  // ---------- sat-control core ----------
+  const R0 = [[1.0, 0.2, 0.0], [0.0, 1.0, 0.2], [0.1, 0.0, 0.8]]; // rows: Curiosity, Connection, Calm; cols: Deep work, Friends, Music
+  function values(y, A, B, R) {
+    const V = [0, 0, 0];
+    for (let c = 0; c < 3; c++) { let v = 0; for (let i = 0; i < 3; i++) v += (R[i][c] - Math.pow(y[i], A[i])) / Math.pow(y[i] + 1, B[i]); V[c] = v; }
+    return V;
+  }
+  function pick(V, beta, greedy, r) {
+    if (greedy) { let b = 0; for (let k = 1; k < V.length; k++) if (V[k] > V[b]) b = k; return b; }
+    const m = Math.max(...V); const e = V.map(v => Math.exp(beta * (v - m))); const s = e.reduce((a, b) => a + b, 0);
+    let u = r() * s; for (let k = 0; k < e.length; k++) { u -= e[k]; if (u <= 0) return k; } return e.length - 1;
+  }
+  function step(y, A, B, R, d, h, steps, rec) {
+    for (let s = 0; s < steps; s++) {
+      for (let i = 0; i < 3; i++) { y[i] += h * (R[i][d] - Math.pow(y[i], A[i])) / Math.pow(y[i] + 1, B[i]); if (y[i] < 0) y[i] = 0; }
+      if (rec) rec(y);
+    }
+  }
+  function simulate({ A, B, R, beta, greedy, n, seed, h = 0.02, T = 1, modeFn, rec }) {
+    const r = rng(seed); const y = [0, 0, 0]; const choices = [], modes = []; let z = 0;
+    for (let k = 0; k < n; k++) {
+      if (modeFn) z = modeFn(z, y, r);
+      const Rm = modeFn ? R[z] : R;
+      const d = pick(values(y, A, B, Rm), beta, greedy, r);
+      choices.push(d); modes.push(z);
+      step(y, A, B, Rm, d, h, Math.round(T / h), rec);
+    }
+    return { choices, modes };
+  }
+  const CH = ['--s1', '--s3', '--s2'];
+  const NAMES = ['Deep work', 'Friends', 'Music'];
+  function strip(cv, seq, colorOf) {
+    const { ctx, w, h } = prep(cv); const bw = w / seq.length;
+    seq.forEach((v, i) => { ctx.fillStyle = colorOf(v); ctx.fillRect(i * bw, 0, Math.ceil(bw) + 0.5, h); });
+  }
+  const shares = (seq, k) => seq.length ? seq.filter(v => v === k).length / seq.length : 0;
+  const pct = x => (100 * x).toFixed(0).padStart(3) + '%';
+
+  // ---------- 05 model ----------
+  (function () {
+    let seed = 3;
+    const P = sliders($('#sat-ctl'), [
+      { key: 'A0', id: 'sat-a0', label: 'Curiosity A', min: 0.5, max: 3, step: 0.05, value: 1.5 },
+      { key: 'B0', id: 'sat-b0', label: 'Curiosity B', min: 0, max: 3, step: 0.05, value: 1 },
+      { key: 'A1', id: 'sat-a1', label: 'Connection A', min: 0.5, max: 3, step: 0.05, value: 1.5 },
+      { key: 'B1', id: 'sat-b1', label: 'Connection B', min: 0, max: 3, step: 0.05, value: 1 },
+      { key: 'A2', id: 'sat-a2', label: 'Calm A', min: 0.5, max: 3, step: 0.05, value: 1.5 },
+      { key: 'B2', id: 'sat-b2', label: 'Calm B', min: 0, max: 3, step: 0.05, value: 1 },
+      { key: 'beta', id: 'sat-beta', label: 'Choice sharpness β', min: 0.5, max: 30, step: 0.5, value: 6, fmt: v => (+v).toFixed(1) },
+    ], draw);
+    $('#sat-greedy').addEventListener('change', draw);
+    function draw() {
+      const n = 60, h = 0.02, every = 5; const tr = [[], [], []];
+      let cnt = 0;
+      const out = simulate({ A: [P.A0, P.A1, P.A2], B: [P.B0, P.B1, P.B2], R: R0, beta: P.beta, greedy: $('#sat-greedy').checked, n, seed, h,
+        rec: y => { if (cnt++ % every === 0) for (let i = 0; i < 3; i++) tr[i].push(y[i]); } });
+      const cv = $('#sat-c'); const { ctx, w, h: H } = prep(cv);
+      const ymax = Math.max(1.2, ...tr.flat()) ;
+      const top = Math.ceil(ymax * 2) / 2;
+      const ticks = []; for (let t = 0; t <= top + 1e-9; t += top > 2 ? 1 : 0.5) ticks.push(+t.toFixed(1));
+      const pad = { l: 30, r: 8, t: 10, b: 24 };
+      const { X, Y } = axes(ctx, w, H, pad, [0, n], [0, top], ticks, [0, 10, 20, 30, 40, 50, 60], 'time (decisions)');
+      const xs = tr[0].map((_, i) => i * every * h);
+      [0, 1, 2].forEach(i => polyline(ctx, xs, tr[i], X, Y, css(['--s1', '--s3', '--s2'][i]), 1.8));
+      strip($('#sat-strip'), out.choices, v => css(CH[v]));
+      $('#sat-r').innerHTML = `<div>Share of decisions: ${NAMES.map((nm, k) => `${nm} ${pct(shares(out.choices, k))}`).join('   ')}</div>`;
+    }
+    $('#sat-new').onclick = () => { seed++; draw(); };
+    onRedraw(draw);
+  })();
+
+  // ---------- 06 inverse ----------
+  (function () {
+    let seed = 21, last = null;
+    const P = sliders($('#inv-ctl'), [
+      { key: 'A', id: 'inv-a', label: 'True Curiosity A', min: 0.6, max: 2.9, step: 0.1, value: 1.8, fmt: v => (+v).toFixed(1) },
+      { key: 'B', id: 'inv-b', label: 'True Curiosity B', min: 0.1, max: 2.9, step: 0.1, value: 1.2, fmt: v => (+v).toFixed(1) },
+      { key: 'n', id: 'inv-n', label: 'Observed decisions', min: 20, max: 400, step: 10, value: 200, fmt: v => String(v) },
+      { key: 'beta', id: 'inv-beta', label: 'Choice sharpness β', min: 1, max: 20, step: 0.5, value: 6, fmt: v => (+v).toFixed(1) },
+    ], run, 'change');
+    const h = 0.05, T = 1, G = 26, Ar = [0.5, 3], Br = [0, 3];
+    function loglik(choices, A, B, beta) {
+      const y = [0, 0, 0]; let ll = 0; const steps = Math.round(T / h);
+      for (const d of choices) {
+        const V = values(y, A, B, R0); const m = Math.max(...V);
+        let s = 0; for (const v of V) s += Math.exp(beta * (v - m));
+        ll += beta * (V[d] - m) - Math.log(s);
+        step(y, A, B, R0, d, h, steps);
+      }
+      return ll;
+    }
+    function run() {
+      const A = [P.A, 1.5, 1.5], B = [P.B, 1, 1];
+      const { choices } = simulate({ A, B, R: R0, beta: P.beta, greedy: false, n: P.n, seed, h, T });
+      const grid = []; let best = -Infinity, bi = 0, bj = 0;
+      for (let i = 0; i < G; i++) { grid.push([]); for (let j = 0; j < G; j++) {
+        const a = Ar[0] + (Ar[1] - Ar[0]) * i / (G - 1), b = Br[0] + (Br[1] - Br[0]) * j / (G - 1);
+        const ll = loglik(choices, [a, 1.5, 1.5], [b, 1, 1], P.beta);
+        grid[i].push(ll); if (ll > best) { best = ll; bi = i; bj = j; }
+      } }
+      last = { grid, best, bi, bj, trueA: P.A, trueB: P.B, n: P.n };
+      draw();
+    }
+    function draw() {
+      if (!last) return;
+      const cv = $('#inv-c'); const { ctx, w, h: H } = prep(cv);
+      const pad = { l: 34, r: 10, t: 10, b: 36 };
+      const { X, Y } = axes(ctx, w, H, pad, Ar, Br, [0, 1, 2, 3], [0.5, 1, 1.5, 2, 2.5, 3], 'A (Curiosity)', 'B');
+      const cw = (w - pad.l - pad.r) / G, ch = (H - pad.t - pad.b) / G;
+      const surf = css('--surface'), acc = css('--accent'), fg = css('--fg');
+      const floor = 12; // show log-lik within 12 units of max
+      for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
+        const t = Math.max(0, 1 + (last.grid[i][j] - last.best) / floor);
+        ctx.fillStyle = mix(surf, acc, Math.pow(t, 1.5));
+        ctx.fillRect(pad.l + i * cw, H - pad.b - (j + 1) * ch, cw + 0.5, ch + 0.5);
+      }
+      const a = Ar[0] + (Ar[1] - Ar[0]) * last.bi / (G - 1), b = Br[0] + (Br[1] - Br[0]) * last.bj / (G - 1);
+      ctx.strokeStyle = fg; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(X(last.trueA), Y(last.trueB), 8, 0, 7); ctx.stroke();
+      ctx.strokeStyle = css('--s3'); ctx.lineWidth = 2.5; const px = X(a), py = Y(b);
+      ctx.beginPath(); ctx.moveTo(px - 6, py - 6); ctx.lineTo(px + 6, py + 6); ctx.moveTo(px + 6, py - 6); ctx.lineTo(px - 6, py + 6); ctx.stroke();
+      const good = last.grid.flat().filter(v => v > last.best - 2).length;
+      $('#inv-r').innerHTML =
+        `<div>True:      A = ${last.trueA.toFixed(2)}  B = ${last.trueB.toFixed(2)}</div>` +
+        `<div>Best fit:  A = ${a.toFixed(2)}  B = ${b.toFixed(2)}</div>` +
+        `<div>Decisions used: ${last.n}</div>` +
+        `<div>Grid cells within 2 log-lik units of best: ${good} of ${G * G}</div>`;
+    }
+    $('#inv-run').onclick = () => { seed++; run(); };
+    run();
+    onRedraw(draw);
+  })();
+
+  // ---------- 07 modes ----------
+  (function () {
+    let seed = 5;
+    const Rwork = [[1.4, 0.2, 0.0], [0.0, 0.5, 0.1], [0.1, 0.0, 0.8]];
+    const Rsoc = [[0.5, 0.2, 0.0], [0.0, 1.4, 0.3], [0.1, 0.0, 0.8]];
+    const P = sliders($('#mode-ctl'), [
+      { key: 'stay', id: 'mode-stay', label: 'Mode stickiness (chance to stay)', min: 0.5, max: 0.99, step: 0.01, value: 0.92 },
+      { key: 'beta', id: 'mode-beta', label: 'Choice sharpness β', min: 1, max: 20, step: 0.5, value: 6, fmt: v => (+v).toFixed(1) },
+    ], draw);
+    $('#mode-endo').addEventListener('change', draw);
+    function draw() {
+      const endo = $('#mode-endo').checked;
+      const modeFn = (z, y, r) => {
+        let leave = 1 - P.stay;
+        if (endo && z === 0) leave = Math.min(1, leave + 0.5 * Math.max(0, 0.35 - y[1]));
+        return r() < leave ? 1 - z : z;
+      };
+      const n = 160;
+      const out = simulate({ A: [1.5, 1.5, 1.5], B: [1, 1, 1], R: [Rwork, Rsoc], beta: P.beta, greedy: false, n, seed, modeFn });
+      strip($('#mode-z'), out.modes, v => v ? css('--s4') : css('--muted'));
+      strip($('#mode-d'), out.choices, v => css(CH[v]));
+      const sub = z => out.choices.filter((_, i) => out.modes[i] === z);
+      const line = (lab, seq) => `<div>${lab.padEnd(14)} ${NAMES.map((nm, k) => `${nm} ${pct(shares(seq, k))}`).join('   ')}</div>`;
+      const fz = shares(out.modes, 1);
+      $('#mode-r').innerHTML =
+        `<div>Time in modes: Work ${pct(1 - fz)}   Social ${pct(fz)}   (the "portfolio")</div>` +
+        line('Overall:', out.choices) + line('In Work mode:', sub(0)) + line('In Social mode:', sub(1));
+    }
+    $('#mode-new').onclick = () => { seed++; draw(); };
+    onRedraw(draw);
+  })();
+
+  // ---------- TOC highlight ----------
+  const links = [...document.querySelectorAll('nav.toc a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href')));
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { links.forEach(l => l.classList.toggle('on', l.getAttribute('href') === '#' + e.target.id)); } }), { rootMargin: '-30% 0px -60% 0px' });
+    secs.forEach(s => s && io.observe(s));
+  }
+})();
+</script>
